@@ -1,0 +1,89 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  googleId      String?        @unique
+  createdAt     DateTime       @default(now())
+
+  gmailAccounts GmailAccount[]
+  jobApplications JobApplication[]
+}
+
+model GmailAccount {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  accessToken  String
+  refreshToken String
+  createdAt    DateTime @default(now())
+
+  userId String
+  user   User @relation(fields: [userId], references: [id])
+
+  emails Email[]
+}
+
+model Email {
+  id          String   @id @default(cuid())
+  subject     String
+  sender      String
+  body        String
+  receivedAt  DateTime
+  createdAt   DateTime @default(now())
+
+  gmailAccountId String
+  gmailAccount   GmailAccount @relation(fields: [gmailAccountId], references: [id])
+
+  aiAnalysis AIAnalysis?
+  applicationEmails ApplicationEmail[]
+}
+
+model AIAnalysis {
+  id          String   @id @default(cuid())
+  category    String
+  company     String?
+  confidence  Float
+  scamScore   Float
+  createdAt   DateTime @default(now())
+
+  emailId String @unique
+  email   Email  @relation(fields: [emailId], references: [id])
+}
+
+model JobApplication {
+  id          String   @id @default(cuid())
+  company     String
+  role        String
+  status      String
+  createdAt   DateTime @default(now())
+
+  userId String
+  user   User @relation(fields: [userId], references: [id])
+
+  applicationEmails ApplicationEmail[]
+}
+
+model ApplicationEmail {
+  id String @id @default(cuid())
+
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id])
+
+  emailId String
+  email   Email @relation(fields: [emailId], references: [id])
+
+  createdAt DateTime @default(now())
+}
